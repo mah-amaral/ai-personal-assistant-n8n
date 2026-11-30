@@ -73,7 +73,7 @@
         "calendar": {
           "__rl": true,
           "mode": "id",
-          "value": "mah.amaral.silva97@gmail.com",
+          "value": "seu-email@gmail.com",
           "__regex": "(^[a-zA-Z0-9.!#$%&’*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*)"
         },
         "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
@@ -102,7 +102,7 @@
         "operation": "delete",
         "calendar": {
           "__rl": true,
-          "value": "mah.amaral.silva97@gmail.com",
+          "value": "seu-email@gmail.com",
           "mode": "id"
         },
         "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
@@ -128,7 +128,7 @@
         "operation": "getAll",
         "calendar": {
           "__rl": true,
-          "value": "mah.amaral.silva97@gmail.com",
+          "value": "seu-email@gmail.com",
           "mode": "id"
         },
         "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('After', `the day before the date the user requested`, 'string') }}",
@@ -154,7 +154,7 @@
       "parameters": {
         "calendar": {
           "__rl": true,
-          "value": "mah.amaral.silva97@gmail.com",
+          "value": "seu-email@gmail.com",
           "mode": "id"
         },
         "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
@@ -183,7 +183,7 @@
       "parameters": {
         "calendar": {
           "__rl": true,
-          "value": "mah.amaral.silva97@gmail.com",
+          "value": "seu-email@gmail.com",
           "mode": "id"
         },
         "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",

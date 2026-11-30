@@ -1,149 +1,55 @@
-# Assistente Pessoal com IA (n8n)
+# Assistente pessoal multiagente (n8n)
 
-## 🎯 Contexto do Problema
+Assistente de chat no n8n em que um agente orquestrador entende o pedido e delega a execução a três agentes especialistas: e-mail (Gmail), agenda (Google Calendar) e contatos (Google Contacts).
 
-Profissionais lidam diariamente com múltiplas tarefas administrativas, como **gerenciar e-mails, organizar compromissos e manter contatos atualizados**. Apesar de essenciais, essas atividades consomem tempo e exigem alternância constante entre diferentes ferramentas.
+![Workflow do orquestrador](docs/workflow-geral.jpg)
 
-Os principais desafios observados nesse cenário são:
+## Contexto
 
-- Alto volume de tarefas manuais e repetitivas
-- Falta de centralização entre e-mail, agenda e contatos
-- Baixa produtividade operacional
-- Dificuldade de escalar automações de forma organizada
+Um único agente com todas as ferramentas de e-mail, agenda e contatos tende a misturar responsabilidades e errar a ordem das ações: enviar um e-mail antes de encontrar o endereço do contato, por exemplo. Este projeto separa a decisão da execução. O orquestrador decide o que fazer e reúne os dados necessários. Cada especialista só executa ações do seu domínio.
 
-O objetivo deste projeto foi desenvolver uma solução capaz de **entender a intenção do usuário** e **executar ações automaticamente**, centralizando tarefas do dia a dia em um único fluxo inteligente.
+## Como funciona
 
----
+1. A pessoa escreve no chat do n8n (**Chat Trigger**).
+2. O **Agente Pessoal** (orquestrador) interpreta o pedido. Ele não escreve e-mails nem cria eventos: escolhe o especialista e passa a ele todas as informações necessárias.
+3. Quando a ação envolve outra pessoa, o orquestrador busca o contato antes. Para enviar um e-mail ou criar um evento com participantes, o nome e o e-mail precisam vir do Agente de Contatos. Um rascunho não exige essa verificação.
+4. O especialista executa a ação e devolve uma mensagem de sucesso ou de erro ao orquestrador, que responde à pessoa.
 
-## 💡 Solução Proposta
+| Workflow | Ferramentas |
+|---|---|
+| `00 Projeto - MultiAgente` (orquestrador) | Chamadas aos três especialistas, Think (raciocínio antes de agir em pedidos ambíguos), Calculadora e memória da conversa |
+| `01 AgenteEmail` | Enviar, responder, buscar e-mails, criar rascunho, buscar e adicionar etiquetas, marcar como não lido |
+| `02 AgenteCalendario` | Buscar, criar (com ou sem participantes), atualizar e apagar eventos |
+| `03 AgenteContato` | Buscar um contato, buscar todos, criar e atualizar |
 
-Foi desenvolvido um **Assistente Pessoal com Inteligência Artificial utilizando o n8n**, estruturado com base em uma **arquitetura de agentes**.
+Os prompts de sistema estão em `prompts/` e a descrição de cada agente, em `agents/`. Os especialistas seguem regras explícitas: não pedem informações à pessoa, não chamam outros agentes e não inventam IDs. O Agente de Contatos sempre busca antes de criar, para evitar duplicados.
 
-A solução é composta por um **agente orquestrador**, responsável por interpretar a intenção do usuário, e por **agentes especializados**, cada um focado em um domínio específico, como e-mail, calendário e contatos.
+| Agente de e-mail | Agente de agenda | Agente de contatos |
+|---|---|---|
+| ![Workflow de e-mail](docs/workflow-agente-email.jpg) | ![Workflow de agenda](docs/workflow-agente-calendario.jpg) | ![Workflow de contatos](docs/workflow-agente-contatos.jpg) |
 
-Essa abordagem permite:
+## Tecnologias
 
-- Separação clara de responsabilidades  
-- Facilidade de manutenção  
-- Escalabilidade da solução  
-- Inclusão simples de novos agentes no futuro  
+n8n (AI Agent, Execute Workflow, Gmail, Google Calendar, Google Contacts), LLM `openai/gpt-5.1` via OpenRouter.
 
----
+## Como executar
 
-## 🧠 Arquitetura da Solução
+1. Em uma instância do n8n, importe primeiro os especialistas: `workflows/agente-email.json`, `workflows/agente-calendario.json` e `workflows/agente-contatos.json`.
+2. Importe o orquestrador, `workflows/agente-pessoal.json`. Nos nós **AgenteEmail**, **AgenteCalendario** e **AgenteContato**, selecione de novo o workflow correspondente, porque os IDs mudam na importação.
+3. Crie as credenciais do Gmail, do Google Calendar e do Google Contacts (OAuth2) e da OpenRouter, e associe cada uma aos nós.
+4. Nos nós do Google Calendar, escolha a sua agenda.
+5. Abra o chat do orquestrador e faça um pedido, por exemplo: "marque uma reunião com a Ana amanhã às 10h".
 
-![Workflow](docs/workflow-geral.jpg)
+## Estrutura do repositório
 
-A arquitetura foi desenhada de forma **modular e desacoplada**, seguindo o padrão de **orquestração de agentes**.
+```
+workflows/   os quatro workflows do n8n em JSON
+prompts/     prompt de sistema de cada agente
+agents/      responsabilidades de cada agente
+docs/        imagens dos workflows
+```
 
-### Componentes Principais
+## Limitações
 
-- **Chat Trigger (n8n)**
-  - Ponto de entrada do sistema
-  - Recebe mensagens do usuário
-
-- **Agente Pessoal (Orquestrador)**
-  - Analisa a mensagem recebida
-  - Interpreta a intenção utilizando um LLM
-  - Decide qual agente especializado deve ser acionado
-
-- **LLM (OpenRouter)**
-  - Responsável pela interpretação semântica das mensagens
-  - Classificação de intenções
-
-- **Simple Memory**
-  - Armazena contexto básico da conversa
-  - Auxilia o agente em decisões futuras
-
----
-
-## 🤖 Agentes Especializados
-
-### 📧 Agente de Email
-
-Responsável pela gestão completa da caixa de entrada.
-
-**Principais funções:**
-- Buscar emails
-- Criar rascunhos de resposta
-- Responder emails automaticamente
-- Enviar emails
-- Gerenciar etiquetas
-- Marcar emails como não visualizados
-
-Integração com **Gmail API**.
-
-![Workflow](docs/workflow-agente-email.jpg)
-
----
-
-### 📅 Agente de Calendário
-
-Responsável pelo gerenciamento de compromissos e eventos.
-
-**Principais funções:**
-- Buscar eventos
-- Criar eventos (com ou sem participantes)
-- Atualizar eventos existentes
-- Apagar eventos
-
-Integração com **Google Calendar API**.
-
-![Workflow](docs/workflow-agente-calendario.jpg)
-
----
-
-### 👤 Agente de Contatos
-
-Responsável pela gestão da base de contatos do usuário.
-
-**Principais funções:**
-- Buscar todos os contatos
-- Buscar contatos específicos
-- Criar novos contatos
-- Atualizar informações existentes
-
-Integração com **Google Contacts API**.
-
-![Workflow](docs/workflow-agente-contatos.jpg)
-
----
-
-## 🔄 Fluxo de Funcionamento
-
-1. O usuário envia uma mensagem pelo chat
-2. O workflow é iniciado pelo Chat Trigger
-3. O Agente Pessoal interpreta a intenção da mensagem
-4. O LLM classifica a solicitação
-5. O agente orquestrador direciona a tarefa para o agente especializado adequado
-6. O agente executa a ação solicitada
-7. O resultado é retornado ao usuário
-
----
-
-## 🛠️ Tecnologias Utilizadas
-
-- n8n
-- AI Agent Node
-- LLM via OpenRouter
-- Simple Memory
-- Gmail API
-- Google Calendar API
-- Google Contacts API
-
----
-
-## 🚀 Casos de Uso
-
-- Assistente pessoal para profissionais e executivos
-- Automação de rotinas administrativas
-- Centralização de tarefas operacionais
-- Base para integração com WhatsApp ou Telegram
-- Suporte a equipes administrativas
-
----
-
-## 👤 Autor
-
-**Matheus Amaral**  
-Projeto desenvolvido como case de portfólio em automação, inteligência artificial e arquitetura de agentes.
+- O agente de e-mail pode enviar mensagens. Para uso real, vale restringir o envio e manter só rascunhos.
+- Como cada especialista é um workflow separado, um pedido pode gerar várias chamadas ao modelo.
